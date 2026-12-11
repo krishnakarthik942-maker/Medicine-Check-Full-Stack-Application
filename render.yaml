@@ -20,6 +20,10 @@ services:
         sync: false
       - key: MEDICINES_V2_DB_PATH
         sync: false
+      - key: LIBSQL_URL
+        sync: false
+      - key: LIBSQL_AUTH_TOKEN
+        sync: false
 
   - type: web
     name: medicine-check-frontend

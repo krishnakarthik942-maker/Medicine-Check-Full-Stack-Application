@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.config import APP_ENV, get_cors_origins, get_db_path
+from app.config import APP_ENV, get_cors_origins, get_db_path, is_turso_configured
 from app.database import get_cached_medicine_count, init_database
 from app.routes import admin, alternatives, assistant, auth_user, detection, health, medicines, prescription, user_profile
 
@@ -15,15 +15,15 @@ from app.routes import admin, alternatives, assistant, auth_user, detection, hea
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     db_path = get_db_path()
-    if APP_ENV == "production" and (not db_path.exists() or db_path.stat().st_size == 0):
+    if APP_ENV == "production" and not is_turso_configured() and (not db_path.exists() or db_path.stat().st_size == 0):
         raise RuntimeError(
-            f"Production SQLite database not found at '{db_path}'. "
+            f"Production SQLite database not found at '{db_path}' and LIBSQL_URL is not configured. "
             "Refusing to start with an empty database."
         )
     init_database(db_path)
     if APP_ENV == "production" and get_cached_medicine_count(db_path) == 0:
         raise RuntimeError(
-            f"Production SQLite database at '{db_path}' contains 0 medicine records. "
+            "Production database contains 0 medicine records. "
             "Refusing to start with an empty dataset."
         )
     yield

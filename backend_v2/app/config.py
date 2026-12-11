@@ -48,6 +48,18 @@ def get_db_path() -> Path:
     return DEFAULT_DB_PATH
 
 
+def get_libsql_url() -> str:
+    return (os.getenv("LIBSQL_URL") or "").strip()
+
+
+def get_libsql_auth_token() -> str:
+    return (os.getenv("LIBSQL_AUTH_TOKEN") or "").strip()
+
+
+def is_turso_configured() -> bool:
+    return bool(get_libsql_url())
+
+
 def get_admin_access_key() -> str:
     return (os.getenv("ADMIN_ACCESS_KEY") or "").strip()
 
