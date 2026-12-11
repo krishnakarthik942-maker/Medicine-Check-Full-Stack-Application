@@ -50,3 +50,21 @@ def get_db_path() -> Path:
 
 def get_admin_access_key() -> str:
     return (os.getenv("ADMIN_ACCESS_KEY") or "").strip()
+
+
+def get_cors_origins() -> list[str]:
+    defaults = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+    ]
+    raw = os.getenv("CORS_ORIGINS", "")
+    extra = [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
+    seen = set(defaults)
+    origins = list(defaults)
+    for origin in extra:
+        if origin not in seen:
+            seen.add(origin)
+            origins.append(origin)
+    return origins

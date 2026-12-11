@@ -7,14 +7,25 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.config import get_db_path
-from app.database import init_database
+from app.config import APP_ENV, get_cors_origins, get_db_path
+from app.database import get_cached_medicine_count, init_database
 from app.routes import admin, alternatives, assistant, auth_user, detection, health, medicines, prescription, user_profile
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    init_database(get_db_path())
+    db_path = get_db_path()
+    if APP_ENV == "production" and (not db_path.exists() or db_path.stat().st_size == 0):
+        raise RuntimeError(
+            f"Production SQLite database not found at '{db_path}'. "
+            "Refusing to start with an empty database."
+        )
+    init_database(db_path)
+    if APP_ENV == "production" and get_cached_medicine_count(db_path) == 0:
+        raise RuntimeError(
+            f"Production SQLite database at '{db_path}' contains 0 medicine records. "
+            "Refusing to start with an empty dataset."
+        )
     yield
 
 
@@ -27,12 +38,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:4173",
-        "http://127.0.0.1:4173",
-    ],
+    allow_origins=get_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
