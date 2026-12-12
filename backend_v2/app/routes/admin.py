@@ -36,15 +36,15 @@ def admin_login(req: AdminLoginRequest, request: Request) -> AdminLoginResponse:
     db_path = get_db_path()
     repo = AdminRepository(db_path)
     client_ip = request.client.host if request.client else "unknown"
-    rate_key = f"{client_ip}:{req.username}"
+    rate_key = f"{client_ip}:{req.email.lower()}"
     check_rate_limit(rate_key)
 
     if not verify_access_key(req.access_key):
         record_failed_login(rate_key)
-        repo.log_audit(req.username, "ADMIN_LOGIN_FAILED", "admin", details="Invalid admin access key", outcome="DENIED")
+        repo.log_audit(req.email.lower(), "ADMIN_LOGIN_FAILED", "admin", details="Invalid admin access key", outcome="DENIED")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid access key or credentials")
 
-    row = repo.get_admin_row(req.username)
+    row = repo.get_admin_row(req.email.lower())
     if not row or not bcrypt.checkpw(req.password.encode("utf-8"), row["password_hash"].encode("utf-8")):
         record_failed_login(rate_key)
         repo.log_audit(req.username, "ADMIN_LOGIN_FAILED", "admin", details="Invalid username or password", outcome="DENIED")
