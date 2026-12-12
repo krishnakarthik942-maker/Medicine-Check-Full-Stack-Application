@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { MessageCircle } from 'lucide-react';
 import { AccessibilityProvider } from './context/AccessibilityContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -14,6 +15,7 @@ import UserLoginPage from './pages/UserLoginPage';
 import UserProfilePage from './pages/UserProfilePage';
 import ErrorBoundary from './components/ErrorBoundary';
 import { getStoredUser } from './services/api';
+import AssistantModal from './components/AssistantModal';
 
 const ALLOWED_ADMIN_PATHS = new Set([
   '/admin',
@@ -32,6 +34,7 @@ export default function App() {
   const [activePage, setActivePage] = useState('home');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentUser, setCurrentUser] = useState(() => getStoredUser());
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   const pathname =
     typeof window !== 'undefined'
@@ -125,6 +128,17 @@ export default function App() {
         </main>
 
         <Footer onNavigate={setActivePage} />
+
+        <button
+          type="button"
+          onClick={() => setAssistantOpen(true)}
+          aria-label="Open MediBot medicine assistant"
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-blue-600 px-5 py-3.5 text-white font-semibold shadow-xl shadow-blue-900/20 hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition"
+        >
+          <MessageCircle className="h-5 w-5" aria-hidden="true" />
+          <span>Ask MediBot</span>
+        </button>
+        <AssistantModal isOpen={assistantOpen} onClose={() => setAssistantOpen(false)} />
       </div>
     </AccessibilityProvider>
   );
