@@ -1,6 +1,8 @@
 """Package detection & dedicated package screening PDF routes."""
 
 import json
+
+from starlette.concurrency import run_in_threadpool
 from typing import Any, Dict, List, Optional, Tuple
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 
@@ -48,7 +50,10 @@ async def analyze_package_endpoint(
         if raw:
             views.append((label, up.filename or "upload.jpg", raw))
 
-    return analyze_package_views(
+    # OCR, image processing, and catalogue matching are synchronous and can be CPU/DB intensive.
+    # Keep them off the ASGI event loop so health checks and other requests remain responsive.
+    return await run_in_threadpool(
+        analyze_package_views,
         db_path=get_db_path(),
         views=views,
         manual_text=manual_text,
