@@ -3,6 +3,7 @@
 import json
 from typing import Any, Dict, List, Optional, Tuple
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from starlette.concurrency import run_in_threadpool
 
 from app.authentication.security import get_optional_user
 from app.config import get_db_path
@@ -25,7 +26,18 @@ async def extract_prescription_endpoint(
 ) -> Dict[str, Any]:
     rx_bytes = await prescription_file.read() if prescription_file else None
     fname = prescription_file.filename if prescription_file else ""
-    return extract_prescription(rx_bytes, filename=fname or "", manual_rx_text=manual_rx_text)
+    if not rx_bytes and not (manual_rx_text or "").strip():
+        raise HTTPException(status_code=400, detail="Upload a prescription image/PDF or enter prescription text.")
+
+    # RapidOCR initialization, image preprocessing, and ONNX inference are synchronous
+    # CPU-bound operations. Keep them off the ASGI event loop so the API remains
+    # responsive while a prescription is being extracted.
+    return await run_in_threadpool(
+        extract_prescription,
+        rx_bytes,
+        filename=fname or "",
+        manual_rx_text=manual_rx_text,
+    )
 
 
 @router.post("/verify-package-single")
