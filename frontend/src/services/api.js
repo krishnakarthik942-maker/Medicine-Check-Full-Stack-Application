@@ -37,7 +37,8 @@ export function clearUserSession() {
 
 export async function apiRequest(endpoint, options = {}) {
   const url = `${API_BASE_URL}${endpoint}`;
-  const timeoutMs = options.timeoutMs || (options.body instanceof FormData ? 30000 : 15000);
+  // Render free instances may need time to wake from sleep on the first request.
+  const timeoutMs = options.timeoutMs || (options.body instanceof FormData ? 180000 : 120000);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
