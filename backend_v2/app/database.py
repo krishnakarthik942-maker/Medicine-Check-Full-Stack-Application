@@ -18,7 +18,8 @@ from app.config import (
 
 _COUNT_CACHE_LOCK = threading.Lock()
 _COUNT_CACHE: Dict[str, Tuple[float, int]] = {}
-_COUNT_TTL_SECONDS = 15.0
+# Health checks and read paths share this cache; avoid repeatedly counting 252k+ rows in remote Turso.
+_COUNT_TTL_SECONDS = 300.0
 
 
 def invalidate_medicine_count_cache(db_path: Optional[Path] = None) -> None:
