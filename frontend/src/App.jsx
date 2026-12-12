@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { AccessibilityProvider } from './context/AccessibilityContext';
 import Navbar from './components/Navbar';
@@ -14,8 +14,52 @@ import AlternativeMedicinesPage from './pages/AlternativeMedicinesPage';
 import UserLoginPage from './pages/UserLoginPage';
 import UserProfilePage from './pages/UserProfilePage';
 import ErrorBoundary from './components/ErrorBoundary';
-import { getStoredUser } from './services/api';
+import { API_BASE_URL, getStoredUser } from './services/api';
 import AssistantModal from './components/AssistantModal';
+
+function BackendStatus() {
+  const [status, setStatus] = useState('checking');
+  const [checking, setChecking] = useState(false);
+
+  const checkBackend = async () => {
+    setChecking(true);
+    setStatus('checking');
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 120000);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/health`, {
+        method: 'GET',
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(`Health check returned ${response.status}`);
+      const health = await response.json();
+      if (health.status !== 'ok' || health.database !== 'connected') throw new Error('Backend database is not ready');
+      setStatus('online');
+    } catch {
+      setStatus('offline');
+    } finally {
+      window.clearTimeout(timeout);
+      setChecking(false);
+    }
+  };
+
+  useEffect(() => { checkBackend(); }, []);
+
+  const statusText = status === 'online' ? 'Backend online' : status === 'offline' ? 'Backend offline' : 'Waking backend…';
+  const dotClass = status === 'online' ? 'bg-emerald-500' : status === 'offline' ? 'bg-rose-500' : 'bg-amber-400 animate-pulse';
+
+  return (
+    <div className="fixed bottom-5 left-4 z-40 flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-3 py-2 text-xs font-semibold text-slate-700 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-100">
+      <span className={`h-2.5 w-2.5 rounded-full ${dotClass}`} aria-hidden="true" />
+      <span aria-live="polite">{statusText}</span>
+      <button type="button" onClick={checkBackend} disabled={checking} className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700 hover:bg-slate-200 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
+        {checking ? 'Checking…' : 'Check / Wake'}
+      </button>
+      <a href={`${API_BASE_URL}/api/health`} target="_blank" rel="noreferrer" className="text-blue-600 underline dark:text-blue-400">Status</a>
+    </div>
+  );
+}
 
 const ALLOWED_ADMIN_PATHS = new Set([
   '/admin',
@@ -128,6 +172,7 @@ export default function App() {
         </main>
 
         <Footer onNavigate={setActivePage} />
+        <BackendStatus />
 
         <button
           type="button"
