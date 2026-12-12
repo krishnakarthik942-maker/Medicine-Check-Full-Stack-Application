@@ -66,7 +66,7 @@ export default function AdminPortal({ initialPath = '/admin', onExitAdmin }) {
 
   const [token, setToken] = useState(() => sessionStorage.getItem('admin_token') || '');
   const [adminUser, setAdminUser] = useState(() => sessionStorage.getItem('admin_user') || '');
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [accessKey, setAccessKey] = useState('');
   const [loginError, setLoginError] = useState('');
@@ -91,7 +91,7 @@ export default function AdminPortal({ initialPath = '/admin', onExitAdmin }) {
   const [catalogue, setCatalogue] = useState(null);
   const [csvFile, setCsvFile] = useState(null);
   const [usersData, setUsersData] = useState(null);
-  const [newAdminUser, setNewAdminUser] = useState({ username: '', password: '' });
+  const [newAdminUser, setNewAdminUser] = useState({ email: '', password: '' });
   const [auditLogs, setAuditLogs] = useState([]);
   const [auditFilter, setAuditFilter] = useState('');
   const [healthData, setHealthData] = useState(null);
@@ -170,8 +170,8 @@ export default function AdminPortal({ initialPath = '/admin', onExitAdmin }) {
   const handleLogin = async (e) => {
     e.preventDefault();
     if (loginBusy) return;
-    if (!accessKey.trim() || !username.trim() || !password.trim()) {
-      setLoginError('Please enter Special Admin Access Key, username, and password.');
+    if (!accessKey.trim() || !email.trim() || !password.trim()) {
+      setLoginError('Please enter Special Admin Access Key, admin email, and password.');
       return;
     }
     setLoginBusy(true);
@@ -181,7 +181,7 @@ export default function AdminPortal({ initialPath = '/admin', onExitAdmin }) {
         method: 'POST',
         body: JSON.stringify({
           access_key: accessKey.trim(),
-          username: username.trim(),
+          email: email.trim().toLowerCase(),
           password,
         }),
       });
@@ -298,9 +298,9 @@ export default function AdminPortal({ initialPath = '/admin', onExitAdmin }) {
       await apiRequest('/api/admin/users', {
         method: 'POST',
         headers: authHeaders(),
-        body: JSON.stringify({ username: newAdminUser.username, password: newAdminUser.password, role: 'admin' }),
+        body: JSON.stringify({ email: newAdminUser.email.trim().toLowerCase(), password: newAdminUser.password, role: 'admin' }),
       });
-      setNewAdminUser({ username: '', password: '' });
+      setNewAdminUser({ email: '', password: '' });
       fetchTab('users');
     } catch (err) {
       if (!handleSessionExpiry(err)) setApiError(err?.message || 'Failed to create admin');
@@ -361,15 +361,15 @@ export default function AdminPortal({ initialPath = '/admin', onExitAdmin }) {
             </div>
             <div>
               <label htmlFor="adm-user" className="block text-sm font-medium text-slate-700 mb-1">
-                Admin Username
+                Admin Email Address
               </label>
               <input
                 id="adm-user"
-                type="text"
+                type="email"
                 required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="admin"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@example.com"
                 className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
@@ -747,8 +747,8 @@ export default function AdminPortal({ initialPath = '/admin', onExitAdmin }) {
 
               <form onSubmit={handleCreateAdminUser} className="bg-white rounded-2xl p-5 border border-slate-200 flex flex-wrap gap-3 items-end">
                 <div>
-                  <label className="block text-xs font-medium mb-1">New Admin Username</label>
-                  <input required minLength={3} value={newAdminUser.username} onChange={(e) => setNewAdminUser({ ...newAdminUser, username: e.target.value })} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  <label className="block text-xs font-medium mb-1">New Admin Email</label>
+                  <input required minLength={3} type="email" value={newAdminUser.email} onChange={(e) => setNewAdminUser({ ...newAdminUser, email: e.target.value })} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium mb-1">Password (min 8 chars)</label>
@@ -760,7 +760,7 @@ export default function AdminPortal({ initialPath = '/admin', onExitAdmin }) {
               <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
-                    <tr><th className="px-4 py-3">Username</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Created At</th><th className="px-4 py-3">Action</th></tr>
+                    <tr><th className="px-4 py-3">Email</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Created At</th><th className="px-4 py-3">Action</th></tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {(usersData.admin_accounts || []).map((u) => (
